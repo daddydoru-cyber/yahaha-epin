@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment EPIN Store - Sistem Pembayaran QRIS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* LOADING SCREEN */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
+        }
+        
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .loading-logo {
+            color: #1565c0;
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            animation: pulse 1.5s infinite alternate;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(21, 101, 192, 0.2);
+            border-top: 5px solid #1565c0;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        .loading-text {
+            color: #0d47a1;
+            font-size: 18px;
+            font-weight: 500;
+            animation: fadeInOut 2s infinite;
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(0.95); opacity: 0.8; }
+            to { transform: scale(1.05); opacity: 1; }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        /* ANIMASI ENTRY */
+        .animate-entry {
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* ANIMASI DELAYED ENTRY */
+        .animate-delay-1 { animation-delay: 0.2s; }
+        .animate-delay-2 { animation-delay: 0.4s; }
+        .animate-delay-3 { animation-delay: 0.6s; }
+        .animate-delay-4 { animation-delay: 0.8s; }
+        .animate-delay-5 { animation-delay: 1s; }
+        
+        /* ANIMASI HOVER */
+        .animate-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .animate-hover:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* ANIMASI PULSE BUTTON */
+        .pulse-animation {
+            animation: pulseButton 2s infinite;
+        }
+        
+        @keyframes pulseButton {
+            0% { box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(21, 101, 192, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(21, 101, 192, 0); }
+        }
+        
+        /* PASSWORD MODAL */
+        .password-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        
+        .password-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .password-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .password-title {
+            color: #1565c0;
+            font-size: 24px;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #1565c0;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 2px;
+            font-family: monospace;
+        }
+        
+        .password-btn {
+            background: linear-gradient(145deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        
+        .password-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.3);
+        }
+        
+        .password-error {
+            color: #d32f2f;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .dev-tools-access-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0d47a1;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 10px rgba(13, 71, 161, 0.3);
+            z-index: 100;
+            transition: all 0.3s;
+        }
+        
+        .dev-tools-access-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(13, 71, 161, 0.4);
+        }
+        
+        /* Sembunyikan developer tools default */
+        .developer-tools {
+            display: none;
+        }
+        
+        .developer-tools.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* QRIS ZOOM MODAL - DIPERBESAR */
+        .qris-zoom-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .qris-zoom-modal.active {
+            display: flex;
+        }
+        
+        .qris-zoom-container {
+            position: relative;
+            max-width: 95%;
+            max-height: 95%;
+            text-align: center;
+        }
+        
+        .qris-zoom-image {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            cursor: zoom-in;
+            transition: transform 0.3s ease;
+            background: white;
+            padding: 20px;
+        }
+        
+        .qris-zoom-image.zoomed {
+            cursor: zoom-out;
+            transform: scale(1.8);
+        }
+        
+        .zoom-controls {
+            position: absolute;
+            bottom: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .zoom-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            transition: all 0.3s;
+        }
+        
+        .zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .close-zoom-btn {
+            position: absolute;
+            top: -60px;
+            right: 0;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+        
+        .close-zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .zoom-instruction {
+            color: white;
+            margin-top: 20px;
+            font-size: 16px;
+            opacity: 0.9;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+        }
+        
+        /* MAIN STYLES - WARNA BIRU */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            opacity: 0;
+            animation: fadeInBody 0.5s ease 1.5s forwards;
+        }
+        
+        @keyframes fadeInBody {
+            to { opacity: 1; }
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(25, 118, 210, 0.2);
+        }
+        
+        .logo {
+            color: #1565c0;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            color: #0d47a1;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .warning-box {
+            background: linear-gradient(135deg, #ff5252 0%, #d32f2f 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px auto;
+            text-align: center;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            max-width: 600px;
+            font-size: 16px;
+        }
+        
+        .warning-box i {
+            margin-right: 10px;
+            font-size: 18px;
+        }
+        
+        .payment-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .payment-methods {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .qris-section {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #1565c0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(21, 101, 192, 0.3);
+            text-align: center;
+        }
+        
+        .payment-method {
+            background: linear-gradient(145deg, #ffffff 0%, #f5f9ff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 2px solid rgba(25, 118, 210, 0.2);
+            text-align: center;
+        }
+        
+        .payment-method:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(21, 101, 192, 0.25);
+        }
+        
+        .method-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #0d47a1;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .method-number {
+            background-color: #f0f7ff;
+            padding: 15px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            border: 2px solid rgba(25, 118, 210, 0.3);
+            word-break: break-all;
+            color: #1565c0;
+            letter-spacing: 1px;
+            user-select: all;
+        }
+        
+        .copy-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #1565c0;
+            border: 2px solid #1565c0;
+            padding: 14px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(21, 101, 192, 0.1);
+            font-size: 16px;
+        }
+        
+        .copy-btn i {
+            margin-right: 10px;
+            color: #1565c0;
+        }
+        
+        .copy-btn:hover {
+            background: linear-gradient(145deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.3);
+        }
+        
+        .copy-btn:hover i {
+            color: white;
+        }
+        
+        .qris-box {
+            background: linear-gradient(145deg, #ffffff 0%, #f5f9ff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.15);
+            text-align: center;
+            border: 2px solid rgba(25, 118, 210, 0.2);
+        }
+        
+        .qris-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #1565c0;
+        }
+        
+        .qris-subtitle {
+            color: #0d47a1;
+            margin-bottom: 20px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        /* QRIS CODE DIPERBESAR DI HALAMAN UTAMA */
+        .qris-code {
+            width: 300px; /* DIPERBESAR dari 260px */
+            height: 300px; /* DIPERBESAR dari 260px */
+            background-color: white;
+            margin: 0 auto 25px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid rgba(25, 118, 210, 0.3);
+            box-shadow: 0 8px 20px rgba(21, 101, 192, 0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .qris-code:hover {
+            transform: scale(1.05);
+        }
+        
+        .qris-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 15px; /* DITAMBAH padding */
+        }
+        
+        .zoom-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            background: rgba(21, 101, 192, 0.9);
+            color: white;
+            padding: 8px;
+            font-size: 14px;
+            border-radius: 5px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-weight: 600;
+        }
+        
+        .qris-code:hover .zoom-hint {
+            opacity: 1;
+        }
+        
+        .download-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #1565c0;
+            border: 2px solid #1565c0;
+            padding: 14px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(21, 101, 192, 0.1);
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        
+        .download-btn i {
+            margin-right: 10px;
+            color: #1565c0;
+        }
+        
+        .download-btn:hover {
+            background: linear-gradient(145deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.3);
+        }
+        
+        .download-btn:hover i {
+            color: white;
+        }
+        
+        .testimonial-section {
+            background: linear-gradient(145deg, #ffffff 0%, #f5f9ff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.15);
+            margin-top: 20px;
+            border: 2px solid rgba(25, 118, 210, 0.2);
+        }
+        
+        .testimonial-title {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #1565c0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        .note-box {
+            background-color: #fff8e1;
+            border-left: 5px solid #ffb300;
+            padding: 18px;
+            margin-bottom: 25px;
+            border-radius: 0 12px 12px 0;
+            font-size: 15px;
+            color: #5d4037;
+            box-shadow: 0 3px 8px rgba(255, 179, 0, 0.2);
+            text-align: center;
+        }
+        
+        .rating-section {
+            margin-bottom: 25px;
+        }
+        
+        .rating-title {
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #0d47a1;
+            text-align: center;
+            font-size: 18px;
+        }
+        
+        .stars {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            justify-content: center;
+        }
+        
+        .star {
+            font-size: 32px;
+            color: #bbdefb;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .star:hover, .star.active {
+            color: #2196f3;
+            transform: scale(1.1);
+        }
+        
+        .rating-label {
+            font-size: 15px;
+            color: #0d47a1;
+            margin-left: 5px;
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        .review-input {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid rgba(25, 118, 210, 0.3);
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            min-height: 140px;
+            resize: vertical;
+            background-color: #f0f7ff;
+            color: #0d47a1;
+            transition: border-color 0.3s;
+        }
+        
+        .review-input:focus {
+            outline: none;
+            border-color: #1565c0;
+            box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.1);
+        }
+        
+        .submit-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #1565c0;
+            border: 2px solid #1565c0;
+            padding: 16px 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 17px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 4px 8px rgba(21, 101, 192, 0.1);
+            letter-spacing: 0.5px;
+        }
+        
+        .submit-btn i {
+            margin-right: 12px;
+            color: #1565c0;
+        }
+        
+        .submit-btn:hover {
+            background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(21, 101, 192, 0.3);
+        }
+        
+        .submit-btn:hover i {
+            color: white;
+        }
+        
+        .user-reviews {
+            margin-top: 40px;
+        }
+        
+        .user-reviews-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #1565c0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(21, 101, 192, 0.3);
+            text-align: center;
+        }
+        
+        .no-reviews {
+            text-align: center;
+            padding: 40px;
+            color: #2196f3;
+            font-style: italic;
+            background-color: #f0f7ff;
+            border-radius: 12px;
+            border: 2px dashed rgba(25, 118, 210, 0.3);
+            font-size: 16px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(21, 101, 192, 0.2);
+            color: #0d47a1;
+            font-size: 15px;
+        }
+        
+        .website {
+            color: #1565c0;
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .website:hover {
+            color: #0d47a1;
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 768px) {
+            .payment-container {
+                flex-direction: column;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            .qris-code {
+                width: 280px; /* DIPERBESAR untuk mobile */
+                height: 280px;
+            }
+            
+            .method-number {
+                font-size: 18px;
+                padding: 12px;
+            }
+            
+            .warning-box {
+                font-size: 14px;
+                padding: 12px;
+                margin: 15px auto;
+            }
+            
+            .zoom-controls {
+                bottom: -60px;
+                gap: 15px;
+                padding: 12px;
+            }
+            
+            .zoom-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+            
+            .close-zoom-btn {
+                top: -50px;
+                width: 45px;
+                height: 45px;
+                font-size: 22px;
+            }
+            
+            .zoom-instruction {
+                font-size: 14px;
+                padding: 8px 16px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .qris-code {
+                width: 260px;
+                height: 260px;
+            }
+        }
+        
+        .copied-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #2196f3 0%, #1565c0 100%);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(33, 150, 243, 0.3);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.3);
+            font-size: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .copied-notification i {
+            margin-right: 12px;
+            font-size: 20px;
+        }
+        
+        .review-item {
+            background: linear-gradient(145deg, #ffffff 0%, #f0f7ff 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #1565c0;
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.1);
+            transition: transform 0.3s;
+            position: relative;
+        }
+        
+        .review-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(21, 101, 192, 0.2);
+        }
+        
+        .payment-methods-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .payment-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #0d47a1;
+            font-weight: 600;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        /* STYLE UNTUK TESTIMONI YANG BISA DILIHAT SEMUA USER */
+        .reviews-container {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+            margin-top: 20px;
+        }
+        
+        /* Scrollbar styling */
+        .reviews-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .reviews-container::-webkit-scrollbar-track {
+            background: #f0f7ff;
+            border-radius: 10px;
+        }
+        
+        .reviews-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #2196f3 0%, #1565c0 100%);
+            border-radius: 10px;
+        }
+        
+        .reviews-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+        }
+        
+        .load-more-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .load-more-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #1565c0;
+            border: 2px solid #1565c0;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(21, 101, 192, 0.1);
+            font-size: 14px;
+            margin: 10px;
+        }
+        
+        .load-more-btn i {
+            margin-right: 8px;
+            color: #1565c0;
+        }
+        
+        .load-more-btn:hover {
+            background: linear-gradient(145deg, #1565c0 0%, #0d47a1 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(21, 101, 192, 0.3);
+        }
+        
+        .load-more-btn:hover i {
+            color: white;
+        }
+        
+        .clear-reviews-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #d32f2f;
+            border: 2px solid #d32f2f;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(211, 47, 47, 0.1);
+            font-size: 14px;
+            margin: 10px;
+        }
+        
+        .clear-reviews-btn i {
+            margin-right: 8px;
+            color: #d32f2f;
+        }
+        
+        .clear-reviews-btn:hover {
+            background: linear-gradient(145deg, #d32f2f 0%, #b71c1c 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(211, 47, 47, 0.3);
+        }
+        
+        .clear-reviews-btn:hover i {
+            color: white;
+        }
+        
+        .review-count {
+            text-align: center;
+            color: #0d47a1;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        /* DEVELOPER TOOLS STYLES */
+        .developer-tools {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(145deg, #f0f7ff 0%, #e8f4ff 100%);
+            border-radius: 15px;
+            border: 2px solid rgba(21, 101, 192, 0.2);
+            box-shadow: 0 4px 12px rgba(21, 101, 192, 0.1);
+        }
+        
+        .developer-title {
+            font-size: 18px;
+            color: #1565c0;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 700;
+        }
+        
+        .dev-btn {
+            background: linear-gradient(145deg, #ffffff 0%, #f9f9f9 100%);
+            color: #0d47a1;
+            border: 2px solid #0d47a1;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(13, 71, 161, 0.1);
+            font-size: 13px;
+            margin: 5px;
+            min-width: 150px;
+        }
+        
+        .dev-btn i {
+            margin-right: 8px;
+        }
+        
+        .dev-btn.delete {
+            color: #d32f2f;
+            border-color: #d32f2f;
+        }
+        
+        .dev-btn.reply {
+            color: #388E3C;
+            border-color: #388E3C;
+        }
+        
+        .dev-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .dev-btn.delete:hover {
+            background: linear-gradient(145deg, #d32f2f 0%, #b71c1c 100%);
+            color: white;
+        }
+        
+        .dev-btn.reply:hover {
+            background: linear-gradient(145deg, #388E3C 0%, #2E7D32 100%);
+            color: white;
+        }
+        
+        .dev-buttons-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .reply-section {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #388E3C;
+            display: none;
+        }
+        
+        .reply-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .reply-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .reply-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .reply-submit-btn {
+            background: linear-gradient(145deg, #388E3C 0%, #2E7D32 100%);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .reply-cancel-btn {
+            background: linear-gradient(145deg, #757575 0%, #616161 100%);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        /* STYLE BALASAN TIKTOK-LIKE */
+        .admin-reply {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f0f7ff;
+            border-radius: 10px;
+            border-left: 4px solid #2196f3;
+            position: relative;
+            padding-left: 60px;
+        }
+        
+        .admin-reply:before {
+            content: "";
+            position: absolute;
+            left: 30px;
+            top: -10px;
+            width: 20px;
+            height: 20px;
+            background-color: #f0f7ff;
+            transform: rotate(45deg);
+            border-top: 1px solid #2196f3;
+            border-left: 1px solid #2196f3;
+        }
+        
+        .admin-reply .reply-author {
+            font-weight: bold;
+            color: #1565c0;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+        }
+        
+        .admin-reply .reply-author i {
+            font-size: 14px;
+        }
+        
+        .admin-reply .reply-text {
+            color: #333;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        
+        .admin-reply .reply-date {
+            font-size: 11px;
+            color: #666;
+            margin-top: 8px;
+            text-align: right;
+        }
+        
+        /* Tambahan untuk username EPIN Store */
+        .admin-reply .reply-author.epin-store {
+            color: #0d47a1;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-shadow: 0.5px 0.5px 1px rgba(0,0,0,0.1);
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(211, 47, 47, 0.1);
+            color: #d32f2f;
+            border: 1px solid #d32f2f;
+            border-radius: 5px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+            opacity: 1;
+            z-index: 2;
+        }
+        
+        .review-item:hover .delete-btn {
+            opacity: 1;
+        }
+        
+        .delete-btn:hover {
+            background: #d32f2f;
+            color: white;
+        }
+        
+        /* Fix untuk dropdown reply */
+        select.review-input {
+            font-size: 14px;
+            padding: 10px;
+            height: auto;
+            min-height: auto;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOADING SCREEN -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner"></div>
+        <div class="loading-logo">EPIN STORE</div>
+        <div class="loading-text">Menyiapkan Pembayaran...</div>
+    </div>
+
+    <!-- PASSWORD MODAL -->
+    <div class="password-modal" id="passwordModal">
+        <div class="password-box">
+            <div class="password-title">
+                <i class="fas fa-lock"></i> Akses Developer Tools
+            </div>
+            <input type="password" class="password-input" id="passwordInput" 
+                   placeholder="Masukkan password developer" autocomplete="off">
+            <button class="password-btn" onclick="checkPassword()">
+                <i class="fas fa-unlock"></i> Masuk
+            </button>
+            <div class="password-error" id="passwordError">
+                <i class="fas fa-exclamation-circle"></i> Password salah!
+            </div>
+        </div>
+    </div>
+
+    <!-- QRIS ZOOM MODAL - DIPERBESAR -->
+    <div class="qris-zoom-modal" id="qrisZoomModal">
+        <div class="qris-zoom-container">
+            <button class="close-zoom-btn" onclick="closeQRISZoom()">
+                <i class="fas fa-times"></i>
+            </button>
+            <img src="https://img1.pixhost.to/images/11105/673656718_ochobot.jpg" 
+                 alt="QRIS Payment Zoom" 
+                 class="qris-zoom-image" 
+                 id="qrisZoomImage">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomOutQRIS()">
+                    <i class="fas fa-search-minus"></i>
+                </button>
+                <button class="zoom-btn" onclick="resetZoomQRIS()">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button class="zoom-btn" onclick="zoomInQRIS()">
+                    <i class="fas fa-search-plus"></i>
+                </button>
+            </div>
+            <div class="zoom-instruction">
+                Klik gambar untuk zoom 2x • Scroll untuk zoom • Pinch untuk zoom di mobile
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING BUTTON FOR DEVELOPER -->
+    <button class="dev-tools-access-btn" id="devAccessBtn" title="Developer Tools">
+        <i class="fas fa-tools"></i>
+    </button>
+
+    <div class="container">
+        <header class="animate-entry">
+            <div class="logo">ALL PAYMENT EPIN STORE</div>
+            <div class="subtitle">Satu QRIS untuk semua metode pembayaran</div>
+        </header>
+        
+        <div class="warning-box animate-entry animate-delay-1">
+            <i class="fas fa-exclamation-triangle"></i> PERINGATAN: WAJIB FEE 50 P UNTUK QRIS
+        </div>
+        
+        <div class="payment-container">
+            <div class="payment-methods">
+                <h3 class="section-title animate-entry animate-delay-2">Metode Pembayaran</h3>
+                
+                <div class="payment-methods-container">
+                    <div class="payment-method animate-entry animate-delay-2 animate-hover">
+                        <div class="method-name">DANA</div>
+                        <span class="payment-label">Nomor Telepon:</span>
+                        <div class="method-number" id="dana-number">083842692794</div>
+                        <button class="copy-btn pulse-animation" onclick="copyToClipboard()">
+                            <i class="fas fa-copy"></i> Salin Nomor DANA
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="qris-section">
+                <h3 class="section-title animate-entry animate-delay-3">QR Code Standar Pembayaran Nasional</h3>
+                
+                <div class="qris-box animate-entry animate-delay-3 animate-hover">
+                    <div class="qris-title">QRIS</div>
+                    <div class="qris-subtitle">Scan untuk melakukan pembayaran</div>
+                    
+                    <div class="qris-code" onclick="openQRISZoom()">
+                        <!-- QRIS dari link yang diberikan -->
+                        <img src="https://img1.pixhost.to/images/11105/673656718_ochobot.jpg" alt="QRIS Payment" class="qris-image" id="qris-image">
+                        <div class="zoom-hint">📱 Klik untuk zoom penuh</div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px; text-align: center;">
+                        <span style="color: #0d47a1; font-size: 14px; font-weight: 600;">
+                            <i class="fas fa-expand-alt"></i> QRIS diperbesar untuk memudahkan scanning
+                        </span>
+                    </div>
+                    
+                    <button class="download-btn pulse-animation" onclick="downloadQRIS()">
+                        <i class="fas fa-download"></i> Download QRIS
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="testimonial-section animate-entry animate-delay-4">
+            <h3 class="testimonial-title">Beri Ulasan</h3>
+            
+            <div class="note-box animate-hover">
+                <strong><i class="fas fa-info-circle"></i> Note:</strong> Screenshot bukti transfer, untuk menjaga keamanan buyer and seller kirim bukti ke seller
+            </div>
+            
+            <div class="rating-section">
+                <div class="rating-title">Rating:</div>
+                <div class="stars">
+                    <span class="star" data-rating="1"><i class="far fa-star"></i></span>
+                    <span class="star" data-rating="2"><i class="far fa-star"></i></span>
+                    <span class="star" data-rating="3"><i class="far fa-star"></i></span>
+                    <span class="star" data-rating="4"><i class="far fa-star"></i></span>
+                    <span class="star" data-rating="5"><i class="far fa-star"></i></span>
+                </div>
+                <div class="rating-label" id="rating-label">5 - Sangat Puas</div>
+            </div>
+            
+            <div class="rating-section">
+                <div class="rating-title">Alasan/Kesan:</div>
+                <textarea class="review-input" placeholder="Tulis kesan kamu..." id="review-text"></textarea>
+            </div>
+            
+            <button class="submit-btn animate-hover" onclick="submitTestimonial()">
+                <i class="fas fa-paper-plane"></i> Kirim Testimoni
+            </button>
+            
+            <div class="user-reviews">
+                <h4 class="user-reviews-title">Ulasan Pengguna:</h4>
+                <div class="review-count" id="review-count">Total: 0 testimoni</div>
+                <div class="reviews-container" id="reviews-container">
+                    <div class="no-reviews" id="no-reviews-message">
+                        Belum ada testimoni.
+                    </div>
+                </div>
+                
+                <div class="load-more-container" id="load-more-container" style="display: none;">
+                    <button class="load-more-btn" onclick="loadMoreTestimonials()">
+                        <i class="fas fa-chevron-down"></i> Lihat Lebih Banyak
+                    </button>
+                    <button class="clear-reviews-btn" onclick="clearAllTestimonials()">
+                        <i class="fas fa-trash-alt"></i> Hapus Semua Testimoni
+                    </button>
+                </div>
+            </div>
+            
+            <!-- DEVELOPER TOOLS SECTION -->
+            <div class="developer-tools" id="developerTools">
+                <div class="developer-title">
+                    <i class="fas fa-tools"></i> Developer Tools
+                </div>
+                <div class="dev-buttons-container">
+                    <button class="dev-btn delete" onclick="deleteSelectedTestimonial()">
+                        <i class="fas fa-trash-alt"></i> Hapus Testimoni Pilihan
+                    </button>
+                    <button class="dev-btn reply" onclick="showReplySection()">
+                        <i class="fas fa-reply"></i> Balas Testimoni
+                    </button>
+                    <button class="dev-btn" onclick="exportTestimonials()">
+                        <i class="fas fa-file-export"></i> Export Testimoni
+                    </button>
+                    <button class="dev-btn" onclick="importTestimonials()">
+                        <i class="fas fa-file-import"></i> Import Testimoni
+                    </button>
+                </div>
+                
+                <!-- Reply Section (Hidden by default) -->
+                <div class="reply-section" id="reply-section">
+                    <div style="margin-bottom: 10px; font-weight: 600; color: #388E3C;">
+                        <i class="fas fa-comment-dots"></i> Balas Testimoni:
+                    </div>
+                    <select class="review-input" id="reply-to-select" style="height: auto; padding: 8px; margin-bottom: 10px; min-height: auto;">
+                        <option value="">Pilih testimoni untuk dibalas...</option>
+                    </select>
+                    <textarea class="reply-input" id="reply-text" placeholder="Tulis balasan Anda sebagai admin..."></textarea>
+                    <div class="reply-buttons">
+                        <button class="reply-cancel-btn" onclick="hideReplySection()">
+                            <i class="fas fa-times"></i> Batal
+                        </button>
+                        <button class="reply-submit-btn" onclick="submitReply()">
+                            <i class="fas fa-paper-plane"></i> Kirim Balasan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="animate-entry animate-delay-5">
+            <p>Dicetak oleh: 93600503 | Versi Cetak: 2025.02.28</p>
+            <p>Website: <a href="https://epin-payment.netlify.app" class="website" target="_blank">https://epin-payment.netlify.app</a></p>
+        </footer>
+    </div>
+    
+    <div class="copied-notification" id="copied-notification">
+        <i class="fas fa-check-circle"></i> Nomor berhasil disalin!
+    </div>
+
+    <script>
+        // PASSWORD KONFIGURASI
+        const DEVELOPER_PASSWORD = "969363"; // Password sesuai permintaan
+        
+        // SIMULASI DATABASE TESTIMONI (Simpan di localStorage dengan kunci publik)
+        const TESTIMONIALS_KEY = 'epinStorePublicTestimonials';
+        
+        // STATE MANAGEMENT
+        let isDeveloperMode = false;
+        let selectedTestimonialId = null;
+        
+        // QRIS ZOOM VARIABLES - DIPERBESAR
+        let qrisZoomLevel = 1;
+        const MAX_ZOOM = 4; // DIPERBESAR dari 3 ke 4
+        const MIN_ZOOM = 0.5;
+        const ZOOM_STEP = 0.5; // DIPERBESAR dari 0.25 ke 0.5
+        const TOGGLE_ZOOM = 2.5; // Zoom level saat toggle
+        
+        // Loading Screen
+        window.addEventListener('load', function() {
+            const loadingScreen = document.getElementById('loadingScreen');
+            
+            // Simulate minimum loading time (1.5 seconds)
+            setTimeout(() => {
+                loadingScreen.classList.add('hidden');
+                
+                // Remove loading screen from DOM after animation
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                    
+                    // Add animations to elements after loading
+                    animateElements();
+                }, 500);
+            }, 1500);
+        });
+        
+        // Animate elements on page
+        function animateElements() {
+            const elements = document.querySelectorAll('.animate-entry');
+            elements.forEach((el, index) => {
+                el.style.animationDelay = `${index * 0.1}s`;
+            });
+        }
+        
+        // ========== PASSWORD SYSTEM ==========
+        function showPasswordModal() {
+            const modal = document.getElementById('passwordModal');
+            modal.classList.add('active');
+            document.getElementById('passwordInput').focus();
+        }
+        
+        function hidePasswordModal() {
+            const modal = document.getElementById('passwordModal');
+            modal.classList.remove('active');
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordError').style.display = 'none';
+        }
+        
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const error = document.getElementById('passwordError');
+            
+            if (input === DEVELOPER_PASSWORD) {
+                isDeveloperMode = true;
+                showDeveloperTools();
+                hidePasswordModal();
+                
+                // Simpan session di localStorage (30 menit)
+                localStorage.setItem('devSession', Date.now().toString());
+                
+                // Tampilkan notifikasi
+                showNotification('Developer mode aktif!', 'success');
+                
+                // Reload testimonials untuk menampilkan tombol hapus
+                loadTestimonials();
+            } else {
+                error.style.display = 'block';
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('passwordInput').focus();
+                
+                // Shake animation
+                const inputElement = document.getElementById('passwordInput');
+                inputElement.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    inputElement.style.animation = '';
+                }, 500);
+            }
+        }
+        
+        function showDeveloperTools() {
+            const devTools = document.getElementById('developerTools');
+            devTools.classList.add('active');
+            
+            // Sembunyikan floating button
+            document.getElementById('devAccessBtn').style.display = 'none';
+        }
+        
+        function hideDeveloperTools() {
+            const devTools = document.getElementById('developerTools');
+            devTools.classList.remove('active');
+            
+            // Tampilkan floating button
+            document.getElementById('devAccessBtn').style.display = 'flex';
+        }
+        
+        // Cek session saat load
+        function checkDeveloperSession() {
+            const sessionTime = localStorage.getItem('devSession');
+            if (sessionTime) {
+                const currentTime = Date.now();
+                const sessionAge = currentTime - parseInt(sessionTime);
+                
+                // Session berlaku 30 menit (30 * 60 * 1000 = 1,800,000 ms)
+                if (sessionAge < 1800000) {
+                    isDeveloperMode = true;
+                    showDeveloperTools();
+                } else {
+                    // Session expired
+                    localStorage.removeItem('devSession');
+                    isDeveloperMode = false;
+                }
+            }
+        }
+        
+        // Event Listeners untuk password system
+        document.getElementById('devAccessBtn').addEventListener('click', showPasswordModal);
+        
+        // Enter key untuk password
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+        
+        // ESC untuk close modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                hidePasswordModal();
+                closeQRISZoom();
+            }
+        });
+        
+        // Click outside modal untuk close
+        document.getElementById('passwordModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hidePasswordModal();
+            }
+        });
+        
+        // ========== QRIS ZOOM FUNCTIONS - DIPERBESAR ==========
+        function openQRISZoom() {
+            const modal = document.getElementById('qrisZoomModal');
+            const zoomImage = document.getElementById('qrisZoomImage');
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden'; // Prevent scrolling
+            
+            // Reset zoom ke 1.5x default (lebih besar dari awal)
+            qrisZoomLevel = 1.5;
+            zoomImage.style.transform = `scale(${qrisZoomLevel})`;
+            zoomImage.classList.add('zoomed');
+            
+            // Add wheel event for zoom
+            zoomImage.addEventListener('wheel', handleZoomWheel);
+            zoomImage.addEventListener('click', toggleZoom);
+            
+            // Add touch events for pinch zoom on mobile
+            let initialDistance = null;
+            zoomImage.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 2) {
+                    initialDistance = getTouchDistance(e);
+                }
+            });
+            
+            zoomImage.addEventListener('touchmove', function(e) {
+                if (e.touches.length === 2 && initialDistance !== null) {
+                    e.preventDefault();
+                    const currentDistance = getTouchDistance(e);
+                    const scale = currentDistance / initialDistance;
+                    
+                    // Adjust zoom level based on pinch
+                    qrisZoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, qrisZoomLevel * scale));
+                    updateQRISZoom();
+                    
+                    initialDistance = currentDistance;
+                }
+            });
+            
+            zoomImage.addEventListener('touchend', function() {
+                initialDistance = null;
+            });
+            
+            // Add double tap for zoom
+            let lastTap = 0;
+            zoomImage.addEventListener('touchend', function(e) {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 500 && tapLength > 0) {
+                    // Double tap detected
+                    toggleZoom();
+                    e.preventDefault();
+                }
+                lastTap = currentTime;
+            });
+        }
+        
+        function getTouchDistance(e) {
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            return Math.sqrt(
+                Math.pow(touch2.pageX - touch1.pageX, 2) + 
+                Math.pow(touch2.pageY - touch1.pageY, 2)
+            );
+        }
+        
+        function closeQRISZoom() {
+            const modal = document.getElementById('qrisZoomModal');
+            const zoomImage = document.getElementById('qrisZoomImage');
+            
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto'; // Enable scrolling
+            
+            // Remove event listeners
+            zoomImage.removeEventListener('wheel', handleZoomWheel);
+            zoomImage.removeEventListener('click', toggleZoom);
+            zoomImage.removeEventListener('touchstart', getTouchDistance);
+            zoomImage.removeEventListener('touchmove', getTouchDistance);
+            zoomImage.removeEventListener('touchend', getTouchDistance);
+        }
+        
+        function zoomInQRIS() {
+            if (qrisZoomLevel < MAX_ZOOM) {
+                qrisZoomLevel += ZOOM_STEP;
+                updateQRISZoom();
+            }
+        }
+        
+        function zoomOutQRIS() {
+            if (qrisZoomLevel > MIN_ZOOM) {
+                qrisZoomLevel -= ZOOM_STEP;
+                updateQRISZoom();
+            }
+        }
+        
+        function resetZoomQRIS() {
+            qrisZoomLevel = 1.5; // Reset ke 1.5x bukan 1x
+            updateQRISZoom();
+        }
+        
+        function toggleZoom() {
+            const zoomImage = document.getElementById('qrisZoomImage');
+            if (qrisZoomLevel === 1) {
+                qrisZoomLevel = TOGGLE_ZOOM; // Zoom ke 2.5x
+            } else {
+                qrisZoomLevel = 1; // Kembali ke normal
+            }
+            updateQRISZoom();
+        }
+        
+        function updateQRISZoom() {
+            const zoomImage = document.getElementById('qrisZoomImage');
+            zoomImage.style.transform = `scale(${qrisZoomLevel})`;
+            
+            if (qrisZoomLevel > 1) {
+                zoomImage.classList.add('zoomed');
+            } else {
+                zoomImage.classList.remove('zoomed');
+            }
+        }
+        
+        function handleZoomWheel(e) {
+            e.preventDefault();
+            
+            if (e.deltaY < 0) {
+                // Scroll up - zoom in
+                zoomInQRIS();
+            } else {
+                // Scroll down - zoom out
+                zoomOutQRIS();
+            }
+        }
+        
+        // Click outside modal to close
+        document.getElementById('qrisZoomModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeQRISZoom();
+            }
+        });
+        
+        // Custom notification
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('copied-notification');
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-info-circle';
+            const bgColor = type === 'success' ? 
+                'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)' : 
+                'linear-gradient(135deg, #2196F3 0%, #0D47A1 100%)';
+            
+            notification.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+            notification.style.background = bgColor;
+            notification.style.display = 'flex';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+                // Reset ke default
+                notification.innerHTML = '<i class="fas fa-check-circle"></i> Nomor berhasil disalin!';
+                notification.style.background = 'linear-gradient(135deg, #2196f3 0%, #1565c0 100%)';
+            }, 3000);
+        }
+        
+        // CSS untuk shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                20%, 40%, 60%, 80% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Load session saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', function() {
+            checkDeveloperSession();
+            
+            // Jika bukan developer, sembunyikan tombol developer
+            if (!isDeveloperMode) {
+                setTimeout(() => {
+                    document.getElementById('devAccessBtn').style.display = 'flex';
+                }, 2000);
+            }
+            
+            // Load testimonials
+            loadTestimonials();
+        });
+        
+        // ========== FUNGSI UTAMA ==========
+        
+        // Fungsi untuk menyalin nomor ke clipboard yang kompatibel mobile
+        function copyToClipboard() {
+            const phoneNumber = "083842692794";
+            
+            // Tambahkan efek animasi pada tombol
+            const copyBtn = document.querySelector('.copy-btn');
+            copyBtn.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                copyBtn.style.transform = '';
+            }, 200);
+            
+            // Method 1: Menggunakan Clipboard API modern
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(phoneNumber).then(() => {
+                    showNotification('Nomor DANA berhasil disalin!');
+                }).catch(err => {
+                    // Fallback ke method lama
+                    fallbackCopy(phoneNumber);
+                });
+            } else {
+                // Fallback untuk browser lama atau tidak secure context
+                fallbackCopy(phoneNumber);
+            }
+        }
+        
+        // Fallback method untuk copy
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            
+            // Select text untuk mobile
+            if (navigator.userAgent.match(/ipad|iphone|android/i)) {
+                // Untuk mobile, gunakan select() dengan range
+                const range = document.createRange();
+                range.selectNodeContents(textarea);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                textarea.setSelectionRange(0, 999999);
+            } else {
+                textarea.select();
+            }
+            
+            try {
+                document.execCommand('copy');
+                showNotification('Nomor DANA berhasil disalin!');
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+                // Untuk mobile, beri opsi manual copy
+                if (navigator.userAgent.match(/ipad|iphone|android/i)) {
+                    alert('Silahkan tap dan tahan nomor, lalu pilih "Copy"\n\n' + text);
+                } else {
+                    alert('Silahkan salin nomor secara manual: ' + text);
+                }
+            }
+            
+            document.body.removeChild(textarea);
+        }
+        
+        // FIX: Fungsi untuk download QRIS
+        function downloadQRIS() {
+            const qrisUrl = "https://img1.pixhost.to/images/11105/673656718_ochobot.jpg";
+            
+            // Tambahkan efek animasi pada tombol
+            const downloadBtn = document.querySelector('.download-btn');
+            downloadBtn.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                downloadBtn.style.transform = '';
+            }, 200);
+            
+            // Method canvas untuk menghindari CORS
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = function() {
+                try {
+                    // Buat canvas dengan ukuran yang lebih besar
+                    const canvas = document.createElement('canvas');
+                    // Perbesar canvas 2x untuk kualitas lebih baik
+                    canvas.width = img.width * 2;
+                    canvas.height = img.height * 2;
+                    const ctx = canvas.getContext('2d');
+                    // Gambar dengan ukuran 2x
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    // Coba download dari canvas
+                    canvas.toBlob(function(blob) {
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'qris-epin-store-hd.jpg';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                        
+                        showNotification('QRIS HD berhasil didownload!', 'success');
+                    }, 'image/jpeg', 1.0); // Kualitas maksimal
+                } catch (e) {
+                    // Fallback ke metode langsung
+                    directDownload();
+                }
+            };
+            
+            img.onerror = function() {
+                // Jika error, gunakan metode langsung
+                directDownload();
+            };
+            
+            img.src = qrisUrl + '?t=' + new Date().getTime(); // Tambah cache buster
+            
+            function directDownload() {
+                const link = document.createElement('a');
+                link.href = qrisUrl;
+                link.download = 'qris-epin-store.jpg';
+                link.target = '_blank';
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showNotification('QRIS berhasil didownload!', 'success');
+                
+                // Beri instruksi untuk mobile
+                setTimeout(() => {
+                    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+                    if (isMobile) {
+                        showNotification('Jika tidak otomatis download, tekan lama gambar QRIS dan pilih "Simpan Gambar"', 'info');
+                    }
+                }, 1000);
+            }
+        }
+        
+        // Fungsi untuk mengatur rating bintang
+        const stars = document.querySelectorAll('.star');
+        const ratingLabel = document.getElementById('rating-label');
+        
+        const ratingLabels = {
+            1: "1 - Sangat Tidak Puas",
+            2: "2 - Tidak Puas",
+            3: "3 - Cukup Puas",
+            4: "4 - Puas",
+            5: "5 - Sangat Puas"
+        };
+        
+        stars.forEach(star => {
+            star.addEventListener('click', function() {
+                const rating = this.getAttribute('data-rating');
+                
+                // Update tampilan bintang
+                stars.forEach(s => {
+                    const starRating = s.getAttribute('data-rating');
+                    if (starRating <= rating) {
+                        s.innerHTML = '<i class="fas fa-star"></i>';
+                        s.classList.add('active');
+                    } else {
+                        s.innerHTML = '<i class="far fa-star"></i>';
+                        s.classList.remove('active');
+                    }
+                });
+                
+                // Update label rating
+                ratingLabel.textContent = ratingLabels[rating];
+            });
+        });
+        
+        // Inisialisasi rating default 5 bintang
+        stars[4].click();
+        
+        // VARIABEL UNTUK PAGINATION TESTIMONI
+        let testimonialsPerPage = 3;
+        let currentPage = 1;
+        
+        // Simpan testimoni di localStorage (bisa dilihat semua user)
+        function loadTestimonials() {
+            const reviewsContainer = document.getElementById('reviews-container');
+            const noReviewsMessage = document.getElementById('no-reviews-message');
+            const loadMoreContainer = document.getElementById('load-more-container');
+            const reviewCount = document.getElementById('review-count');
+            const replySelect = document.getElementById('reply-to-select');
+            
+            const savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            let allTestimonials = savedReviews ? JSON.parse(savedReviews) : [];
+            
+            // Update review count
+            reviewCount.textContent = `Total: ${allTestimonials.length} testimoni`;
+            
+            if (allTestimonials.length === 0) {
+                noReviewsMessage.style.display = 'block';
+                loadMoreContainer.style.display = 'none';
+                // Kosongkan dropdown reply
+                replySelect.innerHTML = '<option value="">Pilih testimoni untuk dibalas...</option>';
+                return;
+            }
+            
+            // Sembunyikan pesan "belum ada testimoni"
+            noReviewsMessage.style.display = 'none';
+            
+            // Update dropdown untuk reply
+            updateReplyDropdown(allTestimonials);
+            
+            // Tampilkan testimoni untuk halaman saat ini
+            displayTestimonialsPage(allTestimonials, currentPage);
+            
+            // Tampilkan tombol "Lihat Lebih Banyak" jika ada lebih banyak testimoni
+            if (allTestimonials.length > testimonialsPerPage * currentPage) {
+                loadMoreContainer.style.display = 'block';
+            } else {
+                loadMoreContainer.style.display = 'none';
+            }
+        }
+        
+        // Update dropdown untuk pilihan reply
+        function updateReplyDropdown(testimonials) {
+            const replySelect = document.getElementById('reply-to-select');
+            replySelect.innerHTML = '<option value="">Pilih testimoni untuk dibalas...</option>';
+            
+            testimonials.forEach((testimonial) => {
+                const shortText = testimonial.text.length > 50 ? 
+                    testimonial.text.substring(0, 50) + '...' : 
+                    testimonial.text;
+                
+                const option = document.createElement('option');
+                option.value = testimonial.id;
+                option.textContent = `${testimonial.username}: ${shortText}`;
+                option.dataset.id = testimonial.id;
+                replySelect.appendChild(option);
+            });
+        }
+        
+        // Tampilkan testimoni untuk halaman tertentu
+        function displayTestimonialsPage(testimonials, page) {
+            const reviewsContainer = document.getElementById('reviews-container');
+            const startIndex = 0;
+            const endIndex = page * testimonialsPerPage;
+            
+            // Kosongkan container
+            if (page === 1) {
+                reviewsContainer.innerHTML = '';
+            }
+            
+            // Tampilkan testimoni untuk halaman ini
+            const testimonialsToShow = testimonials.slice(startIndex, endIndex);
+            
+            testimonialsToShow.forEach((review, index) => {
+                addReviewToPage(review, index);
+            });
+        }
+        
+        // Fungsi untuk menambahkan review ke halaman
+        function addReviewToPage(review, index) {
+            const reviewsContainer = document.getElementById('reviews-container');
+            
+            const reviewElement = document.createElement('div');
+            reviewElement.className = 'review-item animate-entry';
+            reviewElement.style.animationDelay = `${index * 0.1}s`;
+            reviewElement.dataset.id = review.id;
+            
+            const starsHtml = '<span style="color: #2196f3; font-size: 20px;">' + 
+                '★'.repeat(review.rating) + '☆'.repeat(5-review.rating) + 
+                '</span> <span style="color: #0d47a1; font-size: 15px; font-weight: 600;">(' + ratingLabels[review.rating].split(' - ')[1] + ')</span>';
+            
+            // Tambahkan tombol hapus (hanya di mode developer)
+            let deleteBtn = '';
+            if (isDeveloperMode) {
+                deleteBtn = `<button class="delete-btn" onclick="deleteTestimonial(${review.id}, this)">
+                    <i class="fas fa-trash"></i> Hapus
+                </button>`;
+            }
+            
+            // Tambahkan balasan admin jika ada
+            let adminReplyHtml = '';
+            if (review.adminReply) {
+                adminReplyHtml = `
+                    <div class="admin-reply">
+                        <div class="reply-author epin-store">
+                            <i class="fas fa-user-shield"></i> EPIN STORE
+                        </div>
+                        <div class="reply-text">${review.adminReply}</div>
+                        <div class="reply-date">${review.replyDate || ''}</div>
+                    </div>
+                `;
+            }
+            
+            reviewElement.innerHTML = `
+                <div style="font-weight: bold; margin-bottom: 10px; color: #0d47a1; display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fas fa-user-circle" style="margin-right: 10px; color: #1565c0;"></i>${review.username || 'Pengguna'}</span>
+                    <span style="font-size: 13px; color: #1565c0; background-color: #f0f7ff; padding: 4px 10px; border-radius: 20px;">${review.date}</span>
+                </div>
+                <div style="margin-bottom: 15px; text-align: center;">
+                    ${starsHtml}
+                </div>
+                <div style="color: #333; padding: 15px; background-color: #f0f7ff; border-radius: 10px; border-left: 4px solid rgba(25, 118, 210, 0.3); font-size: 16px; line-height: 1.5;">
+                    <i class="fas fa-quote-left" style="color: #2196f3; margin-right: 8px; font-size: 14px;"></i>
+                    ${review.text}
+                    <i class="fas fa-quote-right" style="color: #2196f3; margin-left: 8px; font-size: 14px;"></i>
+                </div>
+                ${adminReplyHtml}
+                ${deleteBtn}
+            `;
+            
+            reviewsContainer.appendChild(reviewElement);
+        }
+        
+        // Fungsi untuk load lebih banyak testimoni
+        function loadMoreTestimonials() {
+            currentPage++;
+            loadTestimonials();
+            
+            // Tambahkan efek animasi pada tombol
+            const loadMoreBtn = document.querySelector('.load-more-btn');
+            loadMoreBtn.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                loadMoreBtn.style.transform = '';
+            }, 200);
+        }
+        
+        // Fungsi untuk mengirim testimoni
+        function submitTestimonial() {
+            const reviewInput = document.getElementById('review-text');
+            const reviewText = reviewInput.value.trim();
+            
+            if (!reviewText) {
+                alert('Harap tulis kesan atau alasan Anda sebelum mengirim testimoni.');
+                reviewInput.focus();
+                return;
+            }
+            
+            // Dapatkan rating yang dipilih
+            let selectedRating = 5;
+            stars.forEach(star => {
+                if (star.classList.contains('active')) {
+                    selectedRating = star.getAttribute('data-rating');
+                }
+            });
+            
+            // Minta username
+            let username = prompt('Masukkan nama Anda (opsional):', 'Pengguna');
+            if (!username || username.trim() === '') {
+                username = 'Pengguna';
+            }
+            
+            // Buat objek review dengan ID unik
+            const date = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const review = {
+                id: Date.now(), // ID unik berdasarkan timestamp
+                text: reviewText,
+                rating: selectedRating,
+                username: username.trim(),
+                date: date,
+                timestamp: new Date().getTime()
+            };
+            
+            // Simpan ke localStorage (bisa dilihat semua user)
+            let savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            let reviews = savedReviews ? JSON.parse(savedReviews) : [];
+            reviews.unshift(review); // Tambahkan di awal
+            localStorage.setItem(TESTIMONIALS_KEY, JSON.stringify(reviews));
+            
+            // Reset halaman ke 1
+            currentPage = 1;
+            
+            // Tampilkan review baru
+            loadTestimonials();
+            
+            // Reset form
+            reviewInput.value = '';
+            stars[4].click();
+            
+            // Tampilkan pesa
+            showNotification('Testimoni berhasil dikirim!', 'success');
+        }
+        
+        // Fungsi untuk menghapus semua testimoni
+        function clearAllTestimonials() {
+            if (confirm('Apakah Anda yakin ingin menghapus SEMUA testimoni?')) {
+                localStorage.removeItem(TESTIMONIALS_KEY);
+                currentPage = 1;
+                loadTestimonials();
+                showNotification('Semua testimoni telah dihapus!', 'success');
+            }
+        }
+        
+        // ========== DEVELOPER TOOLS FUNCTIONS ==========
+        
+        // Hapus testimoni yang dipilih
+        function deleteTestimonial(testimonialId, button) {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            if (!confirm('Hapus testimoni ini?')) {
+                return;
+            }
+            
+            let savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            if (!savedReviews) return;
+            
+            let reviews = JSON.parse(savedReviews);
+            const initialLength = reviews.length;
+            
+            // Filter out the testimonial with matching ID
+            reviews = reviews.filter(review => {
+                return String(review.id) !== String(testimonialId);
+            });
+            
+            if (reviews.length < initialLength) {
+                localStorage.setItem(TESTIMONIALS_KEY, JSON.stringify(reviews));
+                currentPage = 1;
+                loadTestimonials();
+                showNotification('Testimoni berhasil dihapus!', 'success');
+            }
+            
+            selectedTestimonialId = null;
+        }
+        
+        // Hapus testimoni yang dipilih (dari developer tools)
+        function deleteSelectedTestimonial() {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            if (!selectedTestimonialId) {
+                alert('Pilih testimoni terlebih dahulu dengan mengklik tombol "Hapus" pada testimoni.');
+                return;
+            }
+            
+            if (confirm('Hapus testimoni ini?')) {
+                deleteTestimonial(selectedTestimonialId);
+            }
+        }
+        
+        // Tampilkan section untuk membalas testimoni
+        function showReplySection() {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            const replySection = document.getElementById('reply-section');
+            replySection.classList.add('active');
+            
+            // Update dropdown dengan testimoni terbaru
+            const savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            if (savedReviews) {
+                const reviews = JSON.parse(savedReviews);
+                updateReplyDropdown(reviews);
+            }
+        }
+        
+        // Sembunyikan section reply
+        function hideReplySection() {
+            const replySection = document.getElementById('reply-section');
+            replySection.classList.remove('active');
+            document.getElementById('reply-text').value = '';
+        }
+        
+        // Kirim balasan sebagai admin
+        function submitReply() {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            const replySelect = document.getElementById('reply-to-select');
+            const replyText = document.getElementById('reply-text').value.trim();
+            
+            if (!replySelect.value) {
+                alert('Pilih testimoni yang ingin dibalas terlebih dahulu.');
+                return;
+            }
+            
+            if (!replyText) {
+                alert('Tulis balasan terlebih dahulu.');
+                return;
+            }
+            
+            const testimonialId = replySelect.value;
+            let savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            if (!savedReviews) return;
+            
+            let reviews = JSON.parse(savedReviews);
+            
+            // Cari testimoni berdasarkan ID
+            const testimonialIndex = reviews.findIndex(review => {
+                return String(review.id) === String(testimonialId);
+            });
+            
+            if (testimonialIndex === -1) {
+                alert('Testimoni tidak ditemukan.');
+                return;
+            }
+            
+            // Tambahkan balasan admin
+            const replyDate = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            reviews[testimonialIndex].adminReply = replyText;
+            reviews[testimonialIndex].replyDate = replyDate;
+            
+            localStorage.setItem(TESTIMONIALS_KEY, JSON.stringify(reviews));
+            
+            // Reload testimoni
+            currentPage = 1;
+            loadTestimonials();
+            
+            // Reset form
+            document.getElementById('reply-text').value = '';
+            hideReplySection();
+            
+            showNotification('Balasan berhasil dikirim!', 'success');
+        }
+        
+        // Export testimoni ke file JSON
+        function exportTestimonials() {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            const savedReviews = localStorage.getItem(TESTIMONIALS_KEY);
+            if (!savedReviews) {
+                alert('Tidak ada testimoni untuk diexport.');
+                return;
+            }
+            
+            const reviews = JSON.parse(savedReviews);
+            const dataStr = JSON.stringify(reviews, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = 'testimoni-epin-store.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showNotification(`Testimoni berhasil diexport (${reviews.length} testimoni).`, 'success');
+        }
+        
+        // Import testimoni dari file JSON
+        function importTestimonials() {
+            if (!isDeveloperMode) {
+                showNotification('Anda harus masuk sebagai developer!', 'info');
+                return;
+            }
+            
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const importedReviews = JSON.parse(e.target.result);
+                        
+                        if (!Array.isArray(importedReviews)) {
+                            alert('Format file tidak valid.');
+                            return;
+                        }
+                        
+                        if (confirm(`Import ${importedReviews.length} testimoni? Testimoni lama akan ditimpa.`)) {
+                            localStorage.setItem(TESTIMONIALS_KEY, JSON.stringify(importedReviews));
+                            currentPage = 1;
+                            loadTestimonials();
+                            showNotification('Testimoni berhasil diimport!', 'success');
+                        }
+                    } catch (error) {
+                        alert('Error membaca file: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        // Fungsi untuk select testimonial
+        function selectTestimonialForDeletion(testimonialId) {
+            selectedTestimonialId = testimonialId;
+        }
+    </script>
+</body>
+</html>
